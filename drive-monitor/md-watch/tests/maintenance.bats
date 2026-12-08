@@ -71,3 +71,9 @@ log_is() { cp "$FIXTURES/smart/selftest_$1.txt" "$FAKE_SMART_DIR/sdb.selftest.tx
   rm "$FAKE_SMART_DIR/sdb.txt"; heartbeat.sh
   [[ "$(notify_log)" == "NOTIFY|high|Drive monitor: weekly — ATTENTION|"*"sdb unreadable"* ]]
 }
+
+@test "heartbeat flags attention when no disks detected" {
+  export DISKS=auto SYSFS_ROOT="$BATS_TEST_TMPDIR/emptysys"; mkdir -p "$SYSFS_ROOT/block"
+  heartbeat.sh
+  [[ "$(notify_log)" == "NOTIFY|high|Drive monitor: weekly — ATTENTION|"*"no disks detected"* ]]
+}

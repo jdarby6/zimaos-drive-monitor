@@ -5,7 +5,9 @@ LIB_DIR="${LIB_DIR:-/app/lib}"; . "$LIB_DIR/notify.sh"; . "$LIB_DIR/mdstat.sh"; 
 MD="${MD:-md0}"; MDSTAT="${MDSTAT:-/proc/mdstat}"
 ok=1; state=$(md_state "$MDSTAT" "$MD"); [ "$state" = clean ] || ok=0
 body="$MD: $state $(md_members "$MDSTAT" "$MD")"
-for d in ${DISKS:?DISKS not set}; do
+disks=$(disks_list)
+[ -n "$disks" ] || { ok=0; body+=$'\n'"no disks detected"; }
+for d in $disks; do
   dev="${d%%:*}"; type="${d#*:}"
   if t=$(smart_temp "$dev" "$type"); then
     top=$(selftest_top "$dev" "$type"); st="${top%|*}"

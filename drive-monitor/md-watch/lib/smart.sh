@@ -27,3 +27,16 @@ selftest_top() {
   printf '%s\n' "$out" | grep -q 'Self-test log\|No self-tests have been logged' || return 1
   printf '%s\n' "$out" | sed -nE 's/^# *1 +[A-Za-z]+ +[a-z]+ +(.*[^ ]) +[0-9]+% +([0-9]+) .*/\1|\2/p' | head -1
 }
+
+# disks_list: prints "dev:type ..." — $DISKS if set (and not "auto"), else every
+# /sys/block/sd* disk, using smartctl type "sat" for USB-attached ones.
+disks_list() {
+  if [ -n "${DISKS:-}" ] && [ "$DISKS" != auto ]; then echo "$DISKS"; return; fi
+  local p dev out=""
+  for p in "${SYSFS_ROOT:-/sys}"/block/sd*; do
+    [ -e "$p" ] || [ -L "$p" ] || continue
+    dev="${p##*/}"
+    case "$(readlink "$p")" in */usb*) out+="$dev:sat " ;; *) out+="$dev:auto " ;; esac
+  done
+  echo "${out% }"
+}

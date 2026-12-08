@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # start_selftest.sh short|long — start SMART self-tests on every disk.
 set -u
-LIB_DIR="${LIB_DIR:-/app/lib}"; . "$LIB_DIR/notify.sh"
+LIB_DIR="${LIB_DIR:-/app/lib}"; . "$LIB_DIR/notify.sh"; . "$LIB_DIR/smart.sh"
 kind="${1:-}"
 case "$kind" in short|long) ;; *) echo "usage: start_selftest.sh short|long" >&2; exit 2 ;; esac
 started=(); failed=()
-for d in ${DISKS:?DISKS not set}; do
+for d in $(disks_list); do
   dev="${d%%:*}"; type="${d#*:}"
   if "${SMARTCTL:-smartctl}" -t "$kind" -d "$type" "/dev/$dev" >/dev/null 2>&1
   then started+=("$dev"); else failed+=("$dev"); fi

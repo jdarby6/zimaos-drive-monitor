@@ -3,7 +3,7 @@
 set -u
 LIB_DIR="${LIB_DIR:-/app/lib}"; . "$LIB_DIR/notify.sh"; . "$LIB_DIR/smart.sh"
 STATE_DIR="${STATE_DIR:-/state}"; mkdir -p "$STATE_DIR"; rc=0
-for d in ${DISKS:?DISKS not set}; do
+for d in $(disks_list); do
   dev="${d%%:*}"; type="${d#*:}"
   top=$(selftest_top "$dev" "$type") || continue   # unreadable: check_temps alerts on that
   [ -n "$top" ] || continue

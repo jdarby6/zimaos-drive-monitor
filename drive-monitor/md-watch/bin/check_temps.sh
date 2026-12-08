@@ -5,7 +5,7 @@ LIB_DIR="${LIB_DIR:-/app/lib}"
 . "$LIB_DIR/notify.sh"; . "$LIB_DIR/smart.sh"
 STATE_DIR="${STATE_DIR:-/state}"; TEMP_MAX="${TEMP_MAX:-55}"; WINDOW=21600
 mkdir -p "$STATE_DIR"; rc=0; host=$(hostname)
-for d in ${DISKS:?DISKS not set}; do
+for d in $(disks_list); do
   dev="${d%%:*}"; type="${d#*:}"
   if ! t=$(smart_temp "$dev" "$type"); then
     rate_limited "read.$dev" $WINDOW && continue
