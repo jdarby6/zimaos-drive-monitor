@@ -1,0 +1,6 @@
+#!/bin/sh
+# Test double: last arg is /dev/<dev>; prints $FAKE_SMART_DIR/<dev>.txt (or <dev>.selftest.txt for -l selftest).
+for a; do dev="${a#/dev/}"; done
+case " $* " in *" -l selftest "*) f="$FAKE_SMART_DIR/$dev.selftest.txt" ;; *" -t "*) f="$FAKE_SMART_DIR/$dev.ok" ;; *) f="$FAKE_SMART_DIR/$dev.txt" ;; esac
+[ -f "$f" ] || { echo "Smartctl open device: /dev/$dev failed: No such device" ; exit 2; }
+cat "$f"; echo "$*" >> "$FAKE_SMART_DIR/calls.log"
