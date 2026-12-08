@@ -50,6 +50,12 @@ The topic name is the only thing protecting your alerts, so keep `.env` private.
 | **scrub skipped** | default | The array was busy or not healthy, so the scrub didn't run. The next one is a month later. |
 | **Drive monitor: weekly OK** | default | All good. **If you don't get this on a Monday, the monitor itself is broken.** Check `docker ps` and `md-watch/state/cron.log`. |
 
+## After installing
+
+```bash
+sudo bash verify.sh   # live checks: sends a few test pushes and runs short self-tests (~4 min)
+```
+
 ## Handy commands
 
 ```bash
