@@ -39,7 +39,14 @@ echo "Scrutiny will read these USB disks with -d sat:"; grep device: scrutiny/co
 if ! mkdir -p "${DOCKER_CONFIG:-$HOME/.docker}" 2>/dev/null; then export DOCKER_CONFIG=/DATA/.docker; mkdir -p "$DOCKER_CONFIG"; fi
 
 if docker compose version >/dev/null 2>&1; then DC="docker compose"; else DC="docker-compose"; fi
-$DC up -d --build
+# Run the stack from ZimaOS's app folder so it shows as a dashboard tile (ZimaOS only
+# lists compose apps under /var/lib/casaos/apps). Paths are made absolute so the
+# ZimaOS start/stop buttons work; all data stays in this folder.
+DIR="$PWD"; APPDIR=/var/lib/casaos/apps/drive-monitor
+mkdir -p "$APPDIR"
+sed -e "s#\./#$DIR/#g" -e "s#env_file: \.env#env_file: $DIR/.env#" -e "s#\${TZ:-UTC}#${TZ:-UTC}#" \
+  docker-compose.yml > "$APPDIR/docker-compose.yml"
+$DC -f "$APPDIR/docker-compose.yml" --env-file .env up -d --build --remove-orphans
 
 # Scrutiny: judge only critical SMART attributes (Seagate's vendor-encoded ones cause
 # false alarms) and don't repeat the same alert every collection — md-watch's
