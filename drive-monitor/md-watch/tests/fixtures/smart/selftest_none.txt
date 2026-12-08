@@ -1,0 +1,5 @@
+smartctl 7.5
+
+=== START OF READ SMART DATA SECTION ===
+SMART Self-test log structure revision number 1
+No self-tests have been logged.  [To run self-tests, use: smartctl -t]

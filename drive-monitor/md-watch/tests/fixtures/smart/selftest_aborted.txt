@@ -1,0 +1,6 @@
+smartctl 7.5 2025-04-30 r5714 [x86_64-linux-6.18.9] (local build)
+
+=== START OF READ SMART DATA SECTION ===
+SMART Self-test log structure revision number 1
+Num  Test_Description    Status                  Remaining  LifeTime(hours)  LBA_of_first_error
+# 1  Extended offline    Aborted by host               80%      3500         -

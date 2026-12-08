@@ -18,3 +18,12 @@ rate_limited() {
 
 # rate_mark <key>: record that an alert for <key> was just sent.
 rate_mark() { touch "$STATE_DIR/rl.$1"; }
+
+# selftest_top <dev> <type>: prints "<status>|<lifetime_hours>" for the newest
+# self-test log entry, or nothing if no tests are logged. 1 if unreadable.
+selftest_top() {
+  local out
+  out=$("${SMARTCTL:-smartctl}" -l selftest -d "$2" "/dev/$1" 2>&1) || true
+  printf '%s\n' "$out" | grep -q 'Self-test log\|No self-tests have been logged' || return 1
+  printf '%s\n' "$out" | sed -nE 's/^# *1 +[A-Za-z]+ +[a-z]+ +(.*[^ ]) +[0-9]+% +([0-9]+) .*/\1|\2/p' | head -1
+}

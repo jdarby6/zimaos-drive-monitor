@@ -1,0 +1,73 @@
+load helpers
+
+setup() {
+  common_setup
+  export FAKE_SMART_DIR="$BATS_TEST_TMPDIR/smart"; mkdir -p "$FAKE_SMART_DIR"
+  export SMARTCTL="$BATS_TEST_DIRNAME/fake_smartctl"
+  export DISKS="sdb:sat"
+  export MD=md0 MDSTAT="$BATS_TEST_TMPDIR/mdstat" SYSFS_MD="$BATS_TEST_TMPDIR/sysfs"
+  mkdir -p "$SYSFS_MD"; echo idle > "$SYSFS_MD/sync_action"
+  cp "$FIXTURES/mdstat/clean" "$MDSTAT"
+  cp "$FIXTURES/smart/attrs_48c.txt" "$FAKE_SMART_DIR/sdb.txt"
+}
+log_is() { cp "$FIXTURES/smart/selftest_$1.txt" "$FAKE_SMART_DIR/sdb.selftest.txt"; }
+
+# --- start_selftest ---
+@test "start_selftest short runs smartctl -t short with device type" {
+  touch "$FAKE_SMART_DIR/sdb.ok"
+  run start_selftest.sh short; [ "$status" -eq 0 ]
+  grep -q -- "-t short -d sat /dev/sdb" "$FAKE_SMART_DIR/calls.log"
+  [[ "$(notify_log)" == "NOTIFY|default|SMART short self-tests started|"*sdb* ]]
+}
+@test "start_selftest alerts urgent when a drive can't start" {
+  run start_selftest.sh long
+  [[ "$(notify_log)" == *"NOTIFY|urgent|self-test failed to start|"*sdb* ]]
+}
+@test "start_selftest rejects bad kind" { run start_selftest.sh bogus; [ "$status" -eq 2 ]; [[ "$output" == *usage* ]]; }
+
+# --- check_selftests ---
+@test "failed self-test alerts urgent once" {
+  log_is failed; check_selftests.sh; check_selftests.sh
+  [ "$(notify_log | wc -l)" -eq 1 ]
+  [[ "$(notify_log)" == "NOTIFY|urgent|sdb self-test FAILED|"*"read failure"* ]]
+}
+@test "passing self-test: no alert" { log_is ok; run check_selftests.sh; [ "$status" -eq 0 ]; [ -z "$(notify_log)" ]; }
+@test "running self-test: no alert" { log_is running; run check_selftests.sh; [ "$status" -eq 0 ]; [ -z "$(notify_log)" ]; }
+@test "no self-tests logged: no alert" { log_is none; run check_selftests.sh; [ "$status" -eq 0 ]; [ -z "$(notify_log)" ]; }
+@test "aborted self-test: no alert" { log_is aborted; run check_selftests.sh; [ "$status" -eq 0 ]; [ -z "$(notify_log)" ]; }
+@test "failed notify leaves failure un-acknowledged" {
+  log_is failed; NOTIFY_FAIL=1 check_selftests.sh || true; check_selftests.sh
+  [[ "$(notify_log)" == "NOTIFY|urgent|sdb self-test FAILED|"* ]]
+}
+
+# --- scrub ---
+@test "scrub writes check when idle and clean" {
+  run scrub.sh; [ "$status" -eq 0 ]
+  [ "$(cat "$SYSFS_MD/sync_action")" = check ]
+}
+@test "scrub skips when md busy" {
+  echo recover > "$SYSFS_MD/sync_action"; run scrub.sh
+  [ "$(cat "$SYSFS_MD/sync_action")" = recover ]
+  [[ "$(notify_log)" == "NOTIFY|default|scrub skipped: md0 busy (recover)|"* ]]
+}
+@test "scrub skips when array degraded" {
+  cp "$FIXTURES/mdstat/degraded" "$MDSTAT"; run scrub.sh
+  [ "$(cat "$SYSFS_MD/sync_action")" = idle ]
+  [[ "$(notify_log)" == "NOTIFY|default|scrub skipped: md0 not clean (degraded)|"* ]]
+}
+
+# --- heartbeat ---
+@test "heartbeat summarises array, temps, self-tests" {
+  log_is ok; run heartbeat.sh; [ "$status" -eq 0 ]
+  l="$(notify_log)"
+  [[ "$l" == "NOTIFY|default|Drive monitor: weekly OK|"* ]]
+  [[ "$l" == *"md0: clean"* ]]; [[ "$l" == *"sdb 48°C"* ]]; [[ "$l" == *"Completed without error"* ]]
+}
+@test "heartbeat flags attention when array not clean" {
+  log_is ok; cp "$FIXTURES/mdstat/degraded" "$MDSTAT"; heartbeat.sh
+  [[ "$(notify_log)" == "NOTIFY|high|Drive monitor: weekly — ATTENTION|"*"md0: degraded"* ]]
+}
+@test "heartbeat shows unreadable drive" {
+  rm "$FAKE_SMART_DIR/sdb.txt"; heartbeat.sh
+  [[ "$(notify_log)" == "NOTIFY|high|Drive monitor: weekly — ATTENTION|"*"sdb unreadable"* ]]
+}
