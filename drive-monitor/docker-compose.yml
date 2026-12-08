@@ -32,3 +32,22 @@ services:
       TEMP_MAX: "55"
     volumes:
       - ./md-watch/state:/state
+
+# ZimaOS / CasaOS dashboard tile: opens the Scrutiny dashboard.
+x-casaos:
+  architectures: [amd64, arm64]
+  main: scrutiny
+  store_app_id: drive-monitor
+  category: Utilities
+  author: jdarby6
+  developer: jdarby6
+  icon: https://cdn.jsdelivr.net/gh/walkxcode/dashboard-icons/png/scrutiny.png
+  title:
+    en_us: Drive Monitor
+  tagline:
+    en_us: Drive health and RAID alerts
+  description:
+    en_us: Scrutiny SMART history plus md-watch (RAID state, temperatures, bad sectors, self-tests, scrubs) with ntfy alerts.
+  scheme: http
+  port_map: "8090"
+  index: /

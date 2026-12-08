@@ -56,4 +56,5 @@ docker exec md-watch bash -c '. /app/lib/notify.sh; notify default "Drive monito
   && echo "Test notification sent." || echo "WARNING: test notification failed — check internet access / NTFY_TOPIC."
 echo
 echo "Subscribe in the ntfy app to:  https://ntfy.sh/${NTFY_TOPIC}"
-echo "Scrutiny dashboard:            http://$(hostname -I 2>/dev/null | awk '{print $1}'):8090"
+ip=$(ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p')
+echo "Scrutiny dashboard:            http://${ip:-<server-ip>}:8090"
