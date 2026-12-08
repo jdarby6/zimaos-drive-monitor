@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Install/refresh the drive monitor. Run on ZimaOS from /DATA/AppData/drive-monitor:
+# Install/refresh the drive monitor. Run on ZimaOS from /DATA/drive-monitor
+# (NOT /DATA/AppData, which on ZimaOS lives on the RAID array being monitored):
 #   sudo bash install.sh
 # Re-run after replacing or adding a drive.
 set -euo pipefail
@@ -33,6 +34,9 @@ YAML
   done
 } > scrutiny/config/collector.yaml
 echo "Scrutiny will read these USB disks with -d sat:"; grep device: scrutiny/config/collector.yaml || echo "  (none found)"
+
+# ZimaOS: root's home is on the read-only system disk; give docker a writable config dir.
+if ! mkdir -p "${DOCKER_CONFIG:-$HOME/.docker}" 2>/dev/null; then export DOCKER_CONFIG=/DATA/.docker; mkdir -p "$DOCKER_CONFIG"; fi
 
 if docker compose version >/dev/null 2>&1; then DC="docker compose"; else DC="docker-compose"; fi
 $DC up -d --build

@@ -10,10 +10,12 @@ Sends alerts to your phone through [ntfy](https://ntfy.sh) when a drive or the R
 ## Install / update
 
 ```bash
-# copy this folder to /DATA/AppData/drive-monitor, then:
-cd /DATA/AppData/drive-monitor
+# copy this folder to /DATA/drive-monitor, then:
+cd /DATA/drive-monitor
 sudo bash install.sh
 ```
+
+Install it to `/DATA/drive-monitor`, on the internal SSD. **Don't use `/DATA/AppData`.** On ZimaOS that folder can be a link onto the RAID array, and the monitor has to keep running when the array is gone.
 
 The first run creates `.env` with a private ntfy topic name and sends a test notification. In the ntfy app, tap **+** and subscribe to the topic `install.sh` printed. **Re-run `install.sh` after replacing, adding or removing a drive.** md-watch remembers every drive it has seen, so a drive that vanishes keeps raising "cannot read" until you re-run the installer.
 
@@ -52,7 +54,7 @@ The topic name is the only thing protecting your alerts, so keep `.env` private.
 
 ```bash
 docker logs md-watch
-tail -50 /DATA/AppData/drive-monitor/md-watch/state/cron.log
+tail -50 /DATA/drive-monitor/md-watch/state/cron.log
 docker exec md-watch heartbeat.sh                          # send a summary now
 docker exec md-watch start_selftest.sh short               # start short self-tests now
 docker exec md-watch sh -c 'MDSTAT=/fixtures/mdstat/degraded STATE_DIR=/tmp check_array.sh'  # fake "degraded" alert
