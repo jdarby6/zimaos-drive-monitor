@@ -1,2 +1,9 @@
+# local execution workspace
 .superpowers/
+# secrets + files generated on the server by install.sh
 .env
+drive-monitor/scrutiny/config/
+drive-monitor/scrutiny/influxdb/
+drive-monitor/md-watch/state/
+# build artifacts
+*.tar.gz
