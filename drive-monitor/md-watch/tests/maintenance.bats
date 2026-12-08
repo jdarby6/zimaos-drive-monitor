@@ -100,3 +100,12 @@ log_is() { cp "$FIXTURES/smart/selftest_$1.txt" "$FAKE_SMART_DIR/sdb.selftest.tx
   log_is ok; cp "$FIXTURES/smart/attrs_57c.txt" "$FAKE_SMART_DIR/sdb.txt"; heartbeat.sh
   [[ "$(notify_log)" == "NOTIFY|high|Drive monitor: weekly — ATTENTION|"*"sdb 57°C"* ]]
 }
+
+@test "heartbeat shows non-zero bad-sector counts" {
+  log_is ok; cp "$FIXTURES/smart/sectors_base.txt" "$FAKE_SMART_DIR/sdb.txt"; heartbeat.sh
+  [[ "$(notify_log)" == *"sdb 41°C"*"reallocated 1"* ]]
+}
+@test "heartbeat omits bad-sector text when all zero" {
+  log_is ok; heartbeat.sh
+  [[ "$(cat "$STATE_DIR/notify.log")" != *"reallocated"* ]]
+}

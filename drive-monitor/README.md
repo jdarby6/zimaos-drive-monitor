@@ -27,7 +27,8 @@ The topic name is the only thing protecting your alerts, so keep `.env` private.
 |---|---|
 | every 5 min | array state check (alerts on changes only) |
 | every 30 min | temperature check (alerts above 55 °C, at most every 6 h per drive) |
-| every 6 h | Scrutiny SMART collection |
+| hourly (:15) | bad-sector counters (alerts only when a count goes **up**) |
+| every 6 h | Scrutiny SMART collection (critical attributes only, no repeated alerts) |
 | daily 12:00 | read self-test results, alert on failures |
 | Sunday 03:00 | SMART self-test: **long** in the 2nd week of the month, **short** in other weeks |
 | 4th Sunday 03:30 | array scrub (`check`) |
@@ -42,6 +43,7 @@ The topic name is the only thing protecting your alerts, so keep `.env` private.
 | **md0 missing/inactive** (repeats daily) | urgent | The array isn't running. This is usually the DAS losing power or its USB connection. Check the cable and power, then reboot. **Never run `mdadm --create` to "fix" it.** |
 | **cannot read sdX** | urgent | A drive stopped answering. Possible causes are a failing drive, a USB hiccup, or a cable problem. |
 | **sdX self-test FAILED** | urgent | The drive found sectors it can't read. Plan to replace it now, while the other three are still healthy. |
+| **sdX: bad sectors increased** | high (reallocated) / urgent (pending, uncorrectable) | The drive is remapping or can't read sectors. One-off is common; a count that keeps climbing means replace it. Pending/uncorrectable going up is more serious: make sure backups are current. |
 | **SMART warning** (from Scrutiny) | high | A health measurement is getting worse. Open the dashboard and watch whether it keeps climbing. If reallocated or pending sectors keep rising, replace the drive. |
 | **sdX hot** | high | The drive is over 55 °C. Check the DAS fan and the airflow around it. |
 | **md0 resync started** | high | Usually follows an unclean shutdown. It should finish by itself. |

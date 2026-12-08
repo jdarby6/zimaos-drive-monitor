@@ -41,6 +41,16 @@ if ! mkdir -p "${DOCKER_CONFIG:-$HOME/.docker}" 2>/dev/null; then export DOCKER_
 if docker compose version >/dev/null 2>&1; then DC="docker compose"; else DC="docker-compose"; fi
 $DC up -d --build
 
+# Scrutiny: judge only critical SMART attributes (Seagate's vendor-encoded ones cause
+# false alarms) and don't repeat the same alert every collection — md-watch's
+# check_sectors.sh alerts whenever a bad-sector count actually goes up.
+for i in $(seq 30); do curl -sf localhost:8090/api/health >/dev/null && break; sleep 2; done
+if cur=$(curl -sf localhost:8090/api/settings) \
+  && new=$(printf '%s' "$cur" | sed -E 's/^\{"settings"://; s/,"success":true\}$//; s/"status_filter_attributes":[0-9]+/"status_filter_attributes":1/; s/"repeat_notifications":(true|false)/"repeat_notifications":false/') \
+  && curl -sf -X POST -H 'Content-Type: application/json' -d "$new" localhost:8090/api/settings >/dev/null
+then echo "Scrutiny: critical attributes only, no repeated alerts."
+else echo "WARNING: could not apply Scrutiny settings; set them in the dashboard (Settings)."; fi
+
 sleep 3
 docker exec md-watch bash -c '. /app/lib/notify.sh; notify default "Drive monitor installed" "$(hostname): md-watch and Scrutiny are running. You will get a weekly OK every Monday 09:00." white_check_mark' \
   && echo "Test notification sent." || echo "WARNING: test notification failed — check internet access / NTFY_TOPIC."

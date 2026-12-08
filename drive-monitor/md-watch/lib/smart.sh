@@ -55,3 +55,8 @@ selftest_is_failure() {
     *) return 0 ;;
   esac
 }
+
+# smart_attr_raw <smartctl -A output> <attr id>: first number of the raw value, or nothing.
+smart_attr_raw() {
+  printf '%s\n' "$1" | awk -v id="$2" '$1==id { if ($10 ~ /^[0-9]+$/) print $10; exit }'
+}

@@ -1,6 +1,7 @@
 # m   h  dom mon dow  command   (server local time; TZ from .env)
 */5   *  *   *   *    . /app/env.sh; check_array.sh     >> /state/cron.log 2>&1
 */30  *  *   *   *    . /app/env.sh; check_temps.sh     >> /state/cron.log 2>&1
+15    *  *   *   *    . /app/env.sh; check_sectors.sh   >> /state/cron.log 2>&1
 0     12 *   *   *    . /app/env.sh; check_selftests.sh >> /state/cron.log 2>&1
 # Sundays 03:00: long self-test in week 2, short self-test otherwise; scrub in week 4.
 0     3  *   *   0    . /app/env.sh; if [ "$(week_of_month.sh)" = 2 ]; then start_selftest.sh long; else start_selftest.sh short; fi >> /state/cron.log 2>&1

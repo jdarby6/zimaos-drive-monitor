@@ -13,7 +13,11 @@ for d in $disks; do
     top=$(selftest_top "$dev" "$type"); st="${top%|*}"
     [ "$t" -gt "${TEMP_MAX:-55}" ] && ok=0
     selftest_is_failure "$st" && ok=0
-    body+=$'\n'"$dev ${t}°C — last self-test: ${st:-none yet}"
+    attrs=$("${SMARTCTL:-smartctl}" -A -d "$type" "/dev/$dev" 2>&1); bad=""
+    for kv in 5:reallocated 197:pending 198:offline-uncorrectable 187:reported-uncorrectable; do
+      v=$(smart_attr_raw "$attrs" "${kv%%:*}"); [ -n "$v" ] && [ "$v" -gt 0 ] && bad+="${kv#*:} $v, "
+    done
+    body+=$'\n'"$dev ${t}°C — last self-test: ${st:-none yet}${bad:+ — bad sectors: ${bad%, }}"
   else
     ok=0; body+=$'\n'"$dev unreadable"
   fi
