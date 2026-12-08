@@ -15,7 +15,7 @@ cd /DATA/AppData/drive-monitor
 sudo bash install.sh
 ```
 
-The first run creates `.env` with a private ntfy topic name and sends a test notification. In the ntfy app, tap **+** and subscribe to the topic `install.sh` printed. **Re-run `install.sh` after replacing or adding a drive.**
+The first run creates `.env` with a private ntfy topic name and sends a test notification. In the ntfy app, tap **+** and subscribe to the topic `install.sh` printed. **Re-run `install.sh` after replacing, adding or removing a drive.** md-watch remembers every drive it has seen, so a drive that vanishes keeps raising "cannot read" until you re-run the installer.
 
 The topic name is the only thing protecting your alerts, so keep `.env` private.
 
@@ -35,15 +35,16 @@ The topic name is the only thing protecting your alerts, so keep `.env` private.
 
 | Alert | Priority | What to do |
 |---|---|---|
-| **md0 DEGRADED** | urgent | A drive has dropped out of the array, and the array has no redundancy left. Find which drive failed (`cat /proc/mdstat`, Scrutiny) and replace it soon. Until then, avoid heavy use and make sure your backups are current. |
+| **md0 DEGRADED** (repeats daily as "STILL DEGRADED") | urgent | A drive has dropped out of the array, and the array has no redundancy left. Find which drive failed (`cat /proc/mdstat`, Scrutiny) and replace it soon. Until then, avoid heavy use and make sure your backups are current. |
 | **md0 rebuilding** | urgent | A rebuild onto a new drive is running. Leave the server alone until "healthy again" arrives. |
-| **md0 missing/inactive** | urgent | The array isn't running. This is usually the DAS losing power or its USB connection. Check the cable and power, then reboot. **Never run `mdadm --create` to "fix" it.** |
+| **md0 missing/inactive** (repeats daily) | urgent | The array isn't running. This is usually the DAS losing power or its USB connection. Check the cable and power, then reboot. **Never run `mdadm --create` to "fix" it.** |
 | **cannot read sdX** | urgent | A drive stopped answering. Possible causes are a failing drive, a USB hiccup, or a cable problem. |
 | **sdX self-test FAILED** | urgent | The drive found sectors it can't read. Plan to replace it now, while the other three are still healthy. |
 | **SMART warning** (from Scrutiny) | high | A health measurement is getting worse. Open the dashboard and watch whether it keeps climbing. If reallocated or pending sectors keep rising, replace the drive. |
 | **sdX hot** | high | The drive is over 55 °C. Check the DAS fan and the airflow around it. |
 | **md0 resync started** | high | Usually follows an unclean shutdown. It should finish by itself. |
 | **md0 scrub finished, mismatch_cnt=N** | default/high | `0` is perfect. Anything else means there are inconsistent blocks. Run another scrub, and if the count persists, look into it. |
+| **md0 scrub failed to start** | high | md-watch could not start the monthly scrub. Check `md-watch/state/cron.log`. |
 | **scrub skipped** | default | The array was busy or not healthy, so the scrub didn't run. The next one is a month later. |
 | **Drive monitor: weekly OK** | default | All good. **If you don't get this on a Monday, the monitor itself is broken.** Check `docker ps` and `md-watch/state/cron.log`. |
 

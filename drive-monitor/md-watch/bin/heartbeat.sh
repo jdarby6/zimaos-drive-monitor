@@ -11,6 +11,8 @@ for d in $disks; do
   dev="${d%%:*}"; type="${d#*:}"
   if t=$(smart_temp "$dev" "$type"); then
     top=$(selftest_top "$dev" "$type"); st="${top%|*}"
+    [ "$t" -gt "${TEMP_MAX:-55}" ] && ok=0
+    selftest_is_failure "$st" && ok=0
     body+=$'\n'"$dev ${t}°C — last self-test: ${st:-none yet}"
   else
     ok=0; body+=$'\n'"$dev unreadable"

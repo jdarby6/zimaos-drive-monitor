@@ -21,3 +21,18 @@ setup() {
 @test "disks_list honours explicit DISKS" {
   DISKS="sdx:sat" run disks_list; [ "$output" = "sdx:sat" ]
 }
+
+@test "disks_list keeps a previously seen disk that has vanished" {
+  disks_list >/dev/null            # records sda sdb sdc
+  rm "$SYSFS_ROOT/block/sdc"
+  run disks_list; [ "$output" = "sda:auto sdb:sat sdc:sat" ]
+}
+@test "check_temps alerts cannot read for a vanished disk" {
+  export SMARTCTL="$BATS_TEST_DIRNAME/fake_smartctl" FAKE_SMART_DIR="$BATS_TEST_TMPDIR/smart"
+  mkdir -p "$FAKE_SMART_DIR"
+  for d in sda sdb sdc; do cp "$FIXTURES/smart/attrs_48c.txt" "$FAKE_SMART_DIR/$d.txt"; done
+  check_temps.sh
+  rm "$SYSFS_ROOT/block/sdc" "$FAKE_SMART_DIR/sdc.txt"
+  check_temps.sh
+  [[ "$(notify_log)" == "NOTIFY|urgent|cannot read sdc|"* ]]
+}

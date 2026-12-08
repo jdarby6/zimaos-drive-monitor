@@ -29,14 +29,29 @@ selftest_top() {
 }
 
 # disks_list: prints "dev:type ..." — $DISKS if set (and not "auto"), else every
-# /sys/block/sd* disk, using smartctl type "sat" for USB-attached ones.
+# /sys/block/sd* disk (smartctl type "sat" for USB-attached ones), plus any disk
+# seen on an earlier run (kept in $STATE_DIR/disks.seen) so a drive that drops
+# off the bus is still checked — and reported as unreadable — instead of
+# silently vanishing. Delete disks.seen (install.sh does) to forget old disks.
 disks_list() {
   if [ -n "${DISKS:-}" ] && [ "$DISKS" != auto ]; then echo "$DISKS"; return; fi
-  local p dev out=""
+  local p dev seen="${STATE_DIR:-/state}/disks.seen" cur=""
   for p in "${SYSFS_ROOT:-/sys}"/block/sd*; do
     [ -e "$p" ] || [ -L "$p" ] || continue
     dev="${p##*/}"
-    case "$(readlink "$p")" in */usb*) out+="$dev:sat " ;; *) out+="$dev:auto " ;; esac
+    case "$(readlink "$p")" in */usb*) cur+="$dev:sat"$'\n' ;; *) cur+="$dev:auto"$'\n' ;; esac
   done
-  echo "${out% }"
+  # union by device name; current type wins over remembered type
+  all=$( { printf '%s' "$cur"; cat "$seen" 2>/dev/null; } | awk -F: 'NF==2 && !s[$1]++' | sort)
+  [ -n "$all" ] && mkdir -p "$(dirname "$seen")" && printf '%s\n' "$all" > "$seen"
+  echo $all
+}
+
+# selftest_is_failure <status>: 0 if a self-test status means trouble.
+# Allow-list of harmless statuses; anything unrecognised counts as a failure.
+selftest_is_failure() {
+  case "$1" in
+    "Completed without error"|*"in progress"*|"Aborted by host"|Interrupted*|"") return 1 ;;
+    *) return 0 ;;
+  esac
 }

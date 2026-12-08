@@ -8,7 +8,7 @@ for d in $(disks_list); do
   top=$(selftest_top "$dev" "$type") || continue   # unreadable: check_temps alerts on that
   [ -n "$top" ] || continue
   status="${top%|*}"; hours="${top##*|}"
-  case "$status" in *failure*|*Fatal*|*"unknown error"*) ;; *) continue ;; esac
+  selftest_is_failure "$status" || continue
   [ "$(cat "$STATE_DIR/selftest.$dev" 2>/dev/null)" = "$hours" ] && continue
   if notify urgent "$dev self-test FAILED" "$(hostname): /dev/$dev self-test at ${hours}h: $status. Plan to replace this drive." "rotating_light"
   then echo "$hours" > "$STATE_DIR/selftest.$dev"; else rc=1; fi

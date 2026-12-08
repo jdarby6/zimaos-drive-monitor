@@ -95,3 +95,20 @@ state() { cat "$STATE_DIR/md0.state"; }
   run check_array.sh
   [[ "$(notify_log)" == "NOTIFY|urgent|md0 DEGRADED|"* ]]
 }
+
+@test "degraded repeats only after 24h" {
+  use clean; check_array.sh; use degraded; check_array.sh; check_array.sh
+  [ "$(notify_log | wc -l)" -eq 1 ]
+  touch -d '@1' "$STATE_DIR/rl.array.md0"; check_array.sh
+  [ "$(notify_log | wc -l)" -eq 2 ]
+  [[ "$(notify_log | tail -1)" == "NOTIFY|urgent|md0 STILL DEGRADED|"* ]]
+}
+@test "missing repeats after 24h" {
+  use clean; check_array.sh; use absent; check_array.sh
+  touch -d '@1' "$STATE_DIR/rl.array.md0"; check_array.sh
+  [[ "$(notify_log | tail -1)" == "NOTIFY|urgent|md0 STILL missing/inactive|"* ]]
+}
+@test "clean state never repeats" {
+  use clean; check_array.sh; touch -d '@1' "$STATE_DIR/rl.array.md0" 2>/dev/null || true; check_array.sh
+  [ -z "$(notify_log)" ]
+}

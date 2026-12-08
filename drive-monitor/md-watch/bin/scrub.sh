@@ -11,4 +11,8 @@ action=$(cat "$SYSFS_MD/sync_action")
 if [ "$action" != idle ]; then
   notify default "scrub skipped: $MD busy ($action)" "$(hostname): monthly scrub not started." "fast_forward"; exit 0
 fi
-echo check > "$SYSFS_MD/sync_action"   # check_array.sh reports start/finish
+# check_array.sh reports start/finish; here we only catch a refused write.
+if ! { echo check > "$SYSFS_MD/sync_action"; } 2>/dev/null; then
+  notify high "$MD scrub failed to start" "$(hostname): could not write $SYSFS_MD/sync_action. Monthly scrubs are not running."
+  exit 1
+fi

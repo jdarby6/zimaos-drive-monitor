@@ -16,6 +16,8 @@ fi
 
 # Scrutiny config: notify via ntfy; USB disks need smartctl type "sat".
 mkdir -p scrutiny/config scrutiny/influxdb md-watch/state
+# forget drives remembered from before (re-run this after replacing a drive)
+rm -f md-watch/state/disks.seen
 cat > scrutiny/config/scrutiny.yaml <<YAML
 version: 1
 notify:

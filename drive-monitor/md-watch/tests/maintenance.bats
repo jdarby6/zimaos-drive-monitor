@@ -77,3 +77,26 @@ log_is() { cp "$FIXTURES/smart/selftest_$1.txt" "$FAKE_SMART_DIR/sdb.selftest.tx
   heartbeat.sh
   [[ "$(notify_log)" == "NOTIFY|high|Drive monitor: weekly — ATTENTION|"*"no disks detected"* ]]
 }
+
+@test "self-test 'handling damage' status alerts urgent" {
+  log_is damage; run check_selftests.sh
+  [[ "$(notify_log)" == "NOTIFY|urgent|sdb self-test FAILED|"*"handling damage"* ]]
+}
+@test "scrub alerts high when sync_action write fails" {
+  # run as an unprivileged user so the read-only sync_action really refuses the write
+  chmod 444 "$SYSFS_MD/sync_action"
+  export STATE_DIR=/tmp/scrubstate; mkdir -p "$STATE_DIR"; chmod 777 "$STATE_DIR"
+  chmod a+rx "$BATS_TEST_TMPDIR" "$BATS_TEST_TMPDIR/.." "$BATS_TEST_TMPDIR/../.." "$SYSFS_MD"; chmod a+r "$MDSTAT"
+  run su -p -s /bin/bash nobody -c "PATH='$PATH' scrub.sh"
+  [ "$(cat "$SYSFS_MD/sync_action")" = idle ]
+  [[ "$(notify_log)" == "NOTIFY|high|md0 scrub failed to start|"* ]]
+}
+
+@test "heartbeat flags attention on failed self-test" {
+  log_is failed; heartbeat.sh
+  [[ "$(notify_log)" == "NOTIFY|high|Drive monitor: weekly — ATTENTION|"*"read failure"* ]]
+}
+@test "heartbeat flags attention on hot drive" {
+  log_is ok; cp "$FIXTURES/smart/attrs_57c.txt" "$FAKE_SMART_DIR/sdb.txt"; heartbeat.sh
+  [[ "$(notify_log)" == "NOTIFY|high|Drive monitor: weekly — ATTENTION|"*"sdb 57°C"* ]]
+}
