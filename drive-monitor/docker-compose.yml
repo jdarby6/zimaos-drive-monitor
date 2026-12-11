@@ -21,6 +21,8 @@ services:
     build: ./md-watch
     image: drive-monitor/md-watch:local
     container_name: md-watch
+    # alerts start with this name; install.sh fills in the server's own hostname
+    hostname: ${HOST_NAME:-zimaos}
     restart: unless-stopped
     # privileged: needs raw disk access (smartctl) and write access to
     # /sys/block/md0/md/sync_action (scrub). /proc/mdstat is host-global.

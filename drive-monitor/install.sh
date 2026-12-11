@@ -44,7 +44,7 @@ if docker compose version >/dev/null 2>&1; then DC="docker compose"; else DC="do
 # ZimaOS start/stop buttons work; all data stays in this folder.
 DIR="$PWD"; APPDIR=/var/lib/casaos/apps/drive-monitor
 mkdir -p "$APPDIR"
-sed -e "s#\./#$DIR/#g" -e "s#env_file: \.env#env_file: $DIR/.env#" -e "s#\${TZ:-UTC}#${TZ:-UTC}#" \
+sed -e "s#\./#$DIR/#g" -e "s#env_file: \.env#env_file: $DIR/.env#" -e "s#\${TZ:-UTC}#${TZ:-UTC}#" -e "s#\${HOST_NAME:-zimaos}#$(hostname)#" \
   docker-compose.yml > "$APPDIR/docker-compose.yml"
 $DC -f "$APPDIR/docker-compose.yml" --env-file .env up -d --build --remove-orphans
 
