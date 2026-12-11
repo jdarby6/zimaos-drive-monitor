@@ -5,7 +5,7 @@ setup() {
   export FAKE_SMART_DIR="$BATS_TEST_TMPDIR/smart"; mkdir -p "$FAKE_SMART_DIR"
   export SMARTCTL="$BATS_TEST_DIRNAME/fake_smartctl"
   export DISKS="sdb:sat"
-  export MD=md0 MDSTAT="$BATS_TEST_TMPDIR/mdstat" SYSFS_MD="$BATS_TEST_TMPDIR/sysfs"
+  export MD=md0 MDSTAT="$BATS_TEST_TMPDIR/mdstat" SYSFS_ROOT="$BATS_TEST_TMPDIR/sys" SYSFS_MD="$BATS_TEST_TMPDIR/sys/block/md0/md"
   mkdir -p "$SYSFS_MD"; echo idle > "$SYSFS_MD/sync_action"
   cp "$FIXTURES/mdstat/clean" "$MDSTAT"
   cp "$FIXTURES/smart/attrs_48c.txt" "$FAKE_SMART_DIR/sdb.txt"
@@ -86,7 +86,7 @@ log_is() { cp "$FIXTURES/smart/selftest_$1.txt" "$FAKE_SMART_DIR/sdb.selftest.tx
   # run as an unprivileged user so the read-only sync_action really refuses the write
   chmod 444 "$SYSFS_MD/sync_action"
   export STATE_DIR=/tmp/scrubstate; mkdir -p "$STATE_DIR"; chmod 777 "$STATE_DIR"
-  chmod a+rx "$BATS_TEST_TMPDIR" "$BATS_TEST_TMPDIR/.." "$BATS_TEST_TMPDIR/../.." "$SYSFS_MD"; chmod a+r "$MDSTAT"
+  chmod a+rx "$BATS_TEST_TMPDIR" "$BATS_TEST_TMPDIR/.." "$BATS_TEST_TMPDIR/../.." "$SYSFS_ROOT" "$SYSFS_ROOT/block" "$SYSFS_ROOT/block/md0" "$SYSFS_MD"; chmod a+r "$MDSTAT"
   run su -p -s /bin/bash nobody -c "PATH='$PATH' scrub.sh"
   [ "$(cat "$SYSFS_MD/sync_action")" = idle ]
   [[ "$(notify_log)" == "NOTIFY|high|md0 scrub failed to start|"* ]]

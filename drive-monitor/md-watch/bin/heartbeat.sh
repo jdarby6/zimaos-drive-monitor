@@ -2,9 +2,8 @@
 # Weekly: one summary push, so silence means the monitor itself is broken.
 set -u
 LIB_DIR="${LIB_DIR:-/app/lib}"; . "$LIB_DIR/notify.sh"; . "$LIB_DIR/mdstat.sh"; . "$LIB_DIR/smart.sh"
-MD="${MD:-md0}"; MDSTAT="${MDSTAT:-/proc/mdstat}"
-ok=1; state=$(md_state "$MDSTAT" "$MD"); [ "$state" = clean ] || ok=0
-body="$MD: $state $(md_members "$MDSTAT" "$MD")"
+MDSTAT="${MDSTAT:-/proc/mdstat}"
+ok=1; body=$(md_summary "$MDSTAT") || ok=0
 disks=$(disks_list)
 [ -n "$disks" ] || { ok=0; body+=$'\n'"no disks detected"; }
 for d in $disks; do

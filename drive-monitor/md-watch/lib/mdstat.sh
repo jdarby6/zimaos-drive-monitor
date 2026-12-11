@@ -24,3 +24,31 @@ md_state() {
 md_members() {
   _md_block "$1" "$2" | grep -o '\[[0-9]*/[0-9]*\] \[[U_]*\]' | head -1
 }
+
+# md_list <mdstat_file>: arrays to watch. $MD if set (space-separated, not "auto"),
+# else every array in mdstat plus any seen on an earlier run ($STATE_DIR/arrays.seen),
+# so an array that vanishes is reported "missing" instead of silently dropping out.
+md_list() {
+  if [ -n "${MD:-}" ] && [ "$MD" != auto ]; then echo "$MD"; return; fi
+  local seen="${STATE_DIR:-/state}/arrays.seen" cur all
+  cur=$(awk '$2==":" && $1 ~ /^md/ {print $1}' "$1" 2>/dev/null)
+  all=$( { printf '%s\n' $cur; cat "$seen" 2>/dev/null; } | awk 'NF && !s[$1]++' | sort)
+  [ -n "$all" ] && mkdir -p "$(dirname "$seen")" && printf '%s\n' "$all" > "$seen"
+  echo $all
+}
+
+# md_sysfs <md>: the array's md sysfs directory.
+md_sysfs() { echo "${SYSFS_ROOT:-/sys}/block/$1/md"; }
+
+# md_summary <mdstat_file>: one "mdX: state [members]" line per array.
+# Returns 1 if any array is not clean, or if there are none at all.
+md_summary() {
+  local a s ok=0 arrays
+  arrays=$(md_list "$1")
+  if [ -z "$arrays" ]; then echo "no md arrays found"; return 1; fi
+  for a in $arrays; do
+    s=$(md_state "$1" "$a"); [ "$s" = clean ] || ok=1
+    echo "$a: $s $(md_members "$1" "$a")" | sed 's/ $//'
+  done
+  return $ok
+}

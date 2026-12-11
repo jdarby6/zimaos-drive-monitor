@@ -5,7 +5,7 @@ setup() {
   source "$ROOT/lib/mdstat.sh"
   export MD=md0
   export MDSTAT="$BATS_TEST_TMPDIR/mdstat"
-  export SYSFS_MD="$BATS_TEST_TMPDIR/sysfs"
+  export SYSFS_ROOT="$BATS_TEST_TMPDIR/sys" SYSFS_MD="$BATS_TEST_TMPDIR/sys/block/md0/md"
   mkdir -p "$SYSFS_MD"; echo 0 > "$SYSFS_MD/mismatch_cnt"
 }
 
