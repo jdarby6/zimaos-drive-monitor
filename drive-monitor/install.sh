@@ -7,7 +7,7 @@
 # adding or removing a drive or array.
 #
 # Settings live in .env (created on first run): NTFY_TOPIC, NTFY_URL, NTFY_TOKEN,
-# HEALTHCHECK_URL, TZ, SCRUTINY_PORT, MD, DISKS, TEMP_MAX, HOST_NAME.
+# HEALTHCHECK_URL, DAILY_ALIVE, TZ, SCRUTINY_PORT, MD, DISKS, TEMP_MAX, HOST_NAME.
 # RENDER_ONLY=1 writes the config files and the final compose file, then stops.
 # BUILD_LOCAL=1 always builds md-watch here instead of pulling the published image.
 set -euo pipefail
@@ -26,6 +26,8 @@ NTFY_TOKEN=
 # Optional dead-man switch: a Healthchecks.io ping URL (https://hc-ping.com/<uuid>).
 # md-watch pings it every 5 min; if the pings stop, Healthchecks alerts you.
 HEALTHCHECK_URL=
+# Quiet daily "alive" push (Tue-Sun): yes or no. "no" still warns if an array isn't clean.
+DAILY_ALIVE=yes
 TZ=$tz
 SCRUTINY_PORT=8090
 # md arrays to watch: auto, or a list such as "md0 md1"

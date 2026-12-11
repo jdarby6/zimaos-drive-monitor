@@ -32,6 +32,7 @@ Edit `.env`, then re-run `sudo bash install.sh`.
 | `NTFY_TOPIC` | random | Topic to subscribe to. Treat it like a password. |
 | `NTFY_URL` | `https://ntfy.sh` | Your own ntfy server, if you run one. |
 | `NTFY_TOKEN` | empty | ntfy access token, for servers or topics that need a login. |
+| `DAILY_ALIVE` | `yes` | `no` stops the quiet daily "alive" push (the ATTENTION version, the Monday summary and all alerts still come). |
 | `HEALTHCHECK_URL` | empty | Optional dead-man switch: a [Healthchecks.io](https://healthchecks.io) ping URL. See below. |
 | `TZ` | from the host | Time zone for the schedule below. |
 | `SCRUTINY_PORT` | `8090` | Dashboard port. |
@@ -51,7 +52,7 @@ Edit `.env`, then re-run `sudo bash install.sh`.
 | daily 12:00 | read self-test results, alert on failures |
 | Sunday 03:00 | SMART self-test: **long** in the 2nd week of the month, **short** in other weeks |
 | 4th Sunday 03:30 | scrub (`check`) of every clean, idle array |
-| Tue–Sun 09:00 | daily "Drive monitor: alive" ping (low priority, no sound) |
+| Tue–Sun 09:00 | daily "Drive monitor: alive" ping (low priority, no sound; off with `DAILY_ALIVE=no`) |
 | Monday 09:00 | weekly check ("Drive monitor: weekly OK": arrays, temperatures, self-tests, bad sectors) |
 
 ## What each alert means
@@ -89,7 +90,7 @@ Every alert comes from your server. If the server is off, Docker didn't start, t
 3. Under **Integrations**, add how you want to be told: ntfy (another topic, or the same one), email, or many others. Email is a good second channel in case ntfy itself is the problem.
 4. Copy the check's ping URL into `.env` as `HEALTHCHECK_URL=https://hc-ping.com/<uuid>` and re-run `install.sh`.
 
-After each array check, md-watch requests `HEALTHCHECK_URL/<exit code>`. `0` means the check ran and any alert it needed was sent. Anything else (for example, the alert couldn't be sent) marks the check failed immediately. With this set, you can mute the daily "alive" pushes in the ntfy app if you like.
+After each array check, md-watch requests `HEALTHCHECK_URL/<exit code>`. `0` means the check ran and any alert it needed was sent. Anything else (for example, the alert couldn't be sent) marks the check failed immediately. With this set, you can turn off the daily "alive" pushes with `DAILY_ALIVE=no`.
 
 Keep the ping URL private: anyone who has it can send fake "all well" pings.
 
