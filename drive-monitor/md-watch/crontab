@@ -6,5 +6,7 @@
 # Sundays 03:00: long self-test in week 2, short self-test otherwise; scrub in week 4.
 0     3  *   *   0    . /app/env.sh; if [ "$(week_of_month.sh)" = 2 ]; then start_selftest.sh long; else start_selftest.sh short; fi >> /state/cron.log 2>&1
 30    3  *   *   0    . /app/env.sh; [ "$(week_of_month.sh)" = 4 ] && scrub.sh >> /state/cron.log 2>&1
+# 09:00: quiet "alive" ping Tue-Sun; full weekly check on Monday (doubles as that day's ping)
+0     9  *   *   0,2-6 . /app/env.sh; alive.sh          >> /state/cron.log 2>&1
 0     9  *   *   1    . /app/env.sh; heartbeat.sh       >> /state/cron.log 2>&1
 0     0  *   *   *    [ -f /state/cron.log ] && [ "$(stat -c %s /state/cron.log)" -gt 1000000 ] && mv /state/cron.log /state/cron.log.1

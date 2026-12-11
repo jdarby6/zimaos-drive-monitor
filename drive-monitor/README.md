@@ -32,7 +32,8 @@ The topic name is the only thing protecting your alerts, so keep `.env` private.
 | daily 12:00 | read self-test results, alert on failures |
 | Sunday 03:00 | SMART self-test: **long** in the 2nd week of the month, **short** in other weeks |
 | 4th Sunday 03:30 | array scrub (`check`) |
-| Monday 09:00 | weekly heartbeat ("Drive monitor: weekly OK") |
+| Tue–Sun 09:00 | daily "Drive monitor: alive" ping (low priority, no sound) |
+| Monday 09:00 | weekly check ("Drive monitor: weekly OK": array, temperatures, self-tests, bad sectors) |
 
 ## What each alert means
 
@@ -50,7 +51,8 @@ The topic name is the only thing protecting your alerts, so keep `.env` private.
 | **md0 scrub finished, mismatch_cnt=N** | default/high | `0` is perfect. Anything else means there are inconsistent blocks. Run another scrub, and if the count persists, look into it. |
 | **md0 scrub failed to start** | high | md-watch could not start the monthly scrub. Check `md-watch/state/cron.log`. |
 | **scrub skipped** | default | The array was busy or not healthy, so the scrub didn't run. The next one is a month later. |
-| **Drive monitor: weekly OK** | default | All good. **If you don't get this on a Monday, the monitor itself is broken.** Check `docker ps` and `md-watch/state/cron.log`. |
+| **Drive monitor: alive** | low | Daily sign of life (array state, drives watched). **If a day passes without this or the Monday weekly check, the monitor itself is broken.** Check `docker ps` and `md-watch/state/cron.log`. |
+| **Drive monitor: weekly OK** | default | Monday's full check: all good. "ATTENTION" in the title means something needs a look. |
 
 ## After installing
 
