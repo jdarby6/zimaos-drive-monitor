@@ -1,0 +1,17 @@
+name: tests
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: bats test suite (in Alpine, via Docker)
+        run: drive-monitor/md-watch/run-tests.sh
+      - name: installer dry run + compose validation
+        run: |
+          RENDER_ONLY=1 bash drive-monitor/install.sh
+          docker compose -f drive-monitor/docker-compose.local.yml config -q
