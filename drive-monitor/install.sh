@@ -52,6 +52,7 @@ notify:
     - "ntfy://${NTFY_TOKEN:+:$NTFY_TOKEN@}$host/${NTFY_TOPIC}?priority=high&tags=floppy_disk&scheme=$scheme"
 YAML
 umask 022
+chmod 600 scrutiny/config/scrutiny.yaml   # also fixes files from older installs
 # USB disks need smartctl type "sat"
 {
   echo "version: 1"
