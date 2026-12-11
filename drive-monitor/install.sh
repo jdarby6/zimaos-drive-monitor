@@ -34,7 +34,15 @@ ENV
   chmod 600 .env
   echo "Created .env with a new private ntfy topic."
 fi
-set -a; . ./.env; set +a
+# Read .env the way Docker does (KEY=value per line, no shell evaluation), so
+# MD=md0 md1 works with or without quotes.
+while IFS= read -r line || [ -n "$line" ]; do
+  case "$line" in ''|'#'*) continue ;; esac
+  k="${line%%=*}"; v="${line#*=}"
+  case "$k" in *[!A-Za-z0-9_]*|'') continue ;; esac
+  case "$v" in \"*\") v="${v#\"}"; v="${v%\"}" ;; \'*\') v="${v#\'}"; v="${v%\'}" ;; esac
+  export "$k=$v"
+done < .env
 NTFY_URL="${NTFY_URL:-https://ntfy.sh}"; SCRUTINY_PORT="${SCRUTINY_PORT:-8090}"
 HOST_NAME="${HOST_NAME:-$(hostname)}"
 
@@ -71,8 +79,10 @@ else OUT="$DIR/docker-compose.local.yml"; fi
 mkdir -p "$(dirname "$OUT")"
 render() {
   local args=(-e "s#\\./#$DIR/#g" -e "s#env_file: \\.env#env_file: $DIR/.env#") v
+  # ${VAR:-default}: the .env value if set, else the default written in the compose file
   for v in TZ HOST_NAME SCRUTINY_PORT MD DISKS TEMP_MAX; do
-    args+=(-e "s#\\\${$v:-[^}]*}#${!v:-}#g")
+    if [ -n "${!v:-}" ]; then args+=(-e "s#\\\${$v:-[^}]*}#${!v}#g")
+    else args+=(-e "s#\\\${$v:-\\([^}]*\\)}#\\1#g"); fi
   done
   sed "${args[@]}" docker-compose.yml
 }

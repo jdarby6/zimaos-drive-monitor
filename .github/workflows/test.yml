@@ -15,3 +15,14 @@ jobs:
         run: |
           RENDER_ONLY=1 bash drive-monitor/install.sh
           docker compose -f drive-monitor/docker-compose.local.yml config -q
+      - name: installer fills defaults for an old .env, reads unquoted lists
+        run: |
+          cd drive-monitor
+          printf 'NTFY_TOPIC=x\nNTFY_URL=https://ntfy.sh\n' > .env
+          RENDER_ONLY=1 bash install.sh
+          grep -Eq '^ +MD: auto' docker-compose.local.yml
+          grep -Eq '^ +TEMP_MAX: "55"' docker-compose.local.yml
+          printf 'NTFY_TOPIC=x\nMD=md0 md1\nTEMP_MAX=50\n' > .env
+          RENDER_ONLY=1 bash install.sh
+          grep -Eq '^ +MD: md0 md1' docker-compose.local.yml
+          grep -Eq '^ +TEMP_MAX: "50"' docker-compose.local.yml
