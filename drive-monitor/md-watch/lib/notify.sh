@@ -1,5 +1,6 @@
 # notify <priority> <title> <message> [tags]
-# Sends an ntfy push. Returns non-zero on failure so callers can retry later.
+# Sends an ntfy push to $NTFY_URL/$NTFY_TOPIC (optional $NTFY_TOKEN access token).
+# Returns non-zero on failure so callers can retry later.
 notify() {
   local prio="$1" title="$2" msg="$3" tags="${4:-}"
   if [ "${NOTIFY_FAIL:-0}" = 1 ]; then return 1; fi
@@ -14,5 +15,6 @@ notify() {
   fi
   curl -fsS --max-time 15 -o /dev/null \
     -H "Priority: $prio" -H "Title: $title" ${tags:+-H "Tags: $tags"} \
+    ${NTFY_TOKEN:+-H "Authorization: Bearer $NTFY_TOKEN"} \
     --data-binary "$msg" "${NTFY_URL:-https://ntfy.sh}/$NTFY_TOPIC"
 }
