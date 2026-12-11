@@ -1,67 +1,111 @@
 #!/usr/bin/env bash
-# Install/refresh the drive monitor. Run on ZimaOS from /DATA/drive-monitor
-# (NOT /DATA/AppData, which on ZimaOS lives on the RAID array being monitored):
+# Install or refresh the drive monitor:
 #   sudo bash install.sh
-# Re-run after replacing or adding a drive.
+# Run it from the folder you want the monitor to live in. Pick a disk that is NOT
+# part of the arrays being monitored (on ZimaOS: /DATA/drive-monitor, not
+# /DATA/AppData, which can live on the RAID array). Re-run after replacing,
+# adding or removing a drive or array.
+#
+# Settings live in .env (created on first run): NTFY_TOPIC, NTFY_URL, NTFY_TOKEN,
+# TZ, SCRUTINY_PORT, MD, DISKS, TEMP_MAX, HOST_NAME.
+# RENDER_ONLY=1 writes the config files and the final compose file, then stops.
+# BUILD_LOCAL=1 always builds md-watch here instead of pulling the published image.
 set -euo pipefail
 cd "$(dirname "$0")"
+DIR="$PWD"
 
 if [ ! -f .env ]; then
-  topic="zima-disks-$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+  topic="drive-alerts-$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')"
   tz=$(readlink /etc/localtime 2>/dev/null | sed -n 's|.*/zoneinfo/||p'); tz="${tz:-UTC}"
-  printf 'NTFY_TOPIC=%s\nNTFY_URL=https://ntfy.sh\nTZ=%s\n' "$topic" "$tz" > .env
+  cat > .env <<ENV
+# ntfy: the topic name is the password for your alerts; keep it private.
+NTFY_TOPIC=$topic
+NTFY_URL=https://ntfy.sh
+# Access token, if your ntfy server requires one (self-hosted with auth, or ntfy Pro).
+NTFY_TOKEN=
+TZ=$tz
+SCRUTINY_PORT=8090
+# md arrays to watch: auto, or a list such as "md0 md1"
+MD=auto
+# disks to watch: auto, or a list such as "sda:auto sdb:sat"
+DISKS=auto
+TEMP_MAX=55
+ENV
   chmod 600 .env
   echo "Created .env with a new private ntfy topic."
 fi
-. ./.env
+set -a; . ./.env; set +a
+NTFY_URL="${NTFY_URL:-https://ntfy.sh}"; SCRUTINY_PORT="${SCRUTINY_PORT:-8090}"
+HOST_NAME="${HOST_NAME:-$(hostname)}"
 
-# Scrutiny config: notify via ntfy; USB disks need smartctl type "sat".
 mkdir -p scrutiny/config scrutiny/influxdb md-watch/state
-# forget drives remembered from before (re-run this after replacing a drive)
-rm -f md-watch/state/disks.seen
+# forget drives/arrays remembered from before (so removed ones stop alerting)
+rm -f md-watch/state/disks.seen md-watch/state/arrays.seen
+
+# Scrutiny: same ntfy server/token as md-watch. Readable by root only (holds the topic).
+scheme="${NTFY_URL%%://*}"; host="${NTFY_URL#*://}"; host="${host%/}"
+umask 077
 cat > scrutiny/config/scrutiny.yaml <<YAML
 version: 1
 notify:
   urls:
-    - "ntfy://ntfy.sh/${NTFY_TOPIC}?priority=high&tags=floppy_disk"
+    - "ntfy://${NTFY_TOKEN:+:$NTFY_TOKEN@}$host/${NTFY_TOPIC}?priority=high&tags=floppy_disk&scheme=$scheme"
 YAML
+umask 022
+# USB disks need smartctl type "sat"
 {
   echo "version: 1"
   echo "devices:"
   for p in /sys/block/sd*; do
-    dev="${p##*/}"
-    case "$(readlink "$p")" in */usb*) printf '  - device: /dev/%s\n    type: sat\n' "$dev" ;; esac
+    [ -e "$p" ] || continue
+    case "$(readlink "$p")" in */usb*) printf '  - device: /dev/%s\n    type: sat\n' "${p##*/}" ;; esac
   done
 } > scrutiny/config/collector.yaml
 echo "Scrutiny will read these USB disks with -d sat:"; grep device: scrutiny/config/collector.yaml || echo "  (none found)"
 
+# Final compose file: absolute paths and settings filled in, so it works from anywhere.
+# On ZimaOS/CasaOS it goes in the app folder, which makes it a dashboard tile.
+if [ -d /var/lib/casaos/apps ]; then OUT=/var/lib/casaos/apps/drive-monitor/docker-compose.yml
+else OUT="$DIR/docker-compose.local.yml"; fi
+mkdir -p "$(dirname "$OUT")"
+render() {
+  local args=(-e "s#\\./#$DIR/#g" -e "s#env_file: \\.env#env_file: $DIR/.env#") v
+  for v in TZ HOST_NAME SCRUTINY_PORT MD DISKS TEMP_MAX; do
+    args+=(-e "s#\\\${$v:-[^}]*}#${!v:-}#g")
+  done
+  sed "${args[@]}" docker-compose.yml
+}
+render > "$OUT"
+echo "Compose file: $OUT"
+[ "${RENDER_ONLY:-0}" = 1 ] && exit 0
+
 # ZimaOS: root's home is on the read-only system disk; give docker a writable config dir.
 if ! mkdir -p "${DOCKER_CONFIG:-$HOME/.docker}" 2>/dev/null; then export DOCKER_CONFIG=/DATA/.docker; mkdir -p "$DOCKER_CONFIG"; fi
-
 if docker compose version >/dev/null 2>&1; then DC="docker compose"; else DC="docker-compose"; fi
-# Run the stack from ZimaOS's app folder so it shows as a dashboard tile (ZimaOS only
-# lists compose apps under /var/lib/casaos/apps). Paths are made absolute so the
-# ZimaOS start/stop buttons work; all data stays in this folder.
-DIR="$PWD"; APPDIR=/var/lib/casaos/apps/drive-monitor
-mkdir -p "$APPDIR"
-sed -e "s#\./#$DIR/#g" -e "s#env_file: \.env#env_file: $DIR/.env#" -e "s#\${TZ:-UTC}#${TZ:-UTC}#" -e "s#\${HOST_NAME:-zimaos}#$(hostname)#" \
-  docker-compose.yml > "$APPDIR/docker-compose.yml"
-$DC -f "$APPDIR/docker-compose.yml" --env-file .env up -d --build --remove-orphans
+DCF=($DC -f "$OUT" --env-file "$DIR/.env")
 
-# Scrutiny: judge only critical SMART attributes (Seagate's vendor-encoded ones cause
-# false alarms) and don't repeat the same alert every collection — md-watch's
+if [ "${BUILD_LOCAL:-0}" != 1 ] && "${DCF[@]}" pull -q md-watch 2>/dev/null; then
+  echo "Using the published md-watch image."; build=()
+else
+  echo "Building md-watch locally."; build=(--build)
+fi
+"${DCF[@]}" up -d "${build[@]}" --remove-orphans
+
+# Scrutiny: judge only critical SMART attributes (vendor-encoded ones cause false
+# alarms) and don't repeat the same alert every collection — md-watch's
 # check_sectors.sh alerts whenever a bad-sector count actually goes up.
-for i in $(seq 30); do curl -sf localhost:8090/api/health >/dev/null && break; sleep 2; done
-if cur=$(curl -sf localhost:8090/api/settings) \
+api="http://localhost:$SCRUTINY_PORT/api"
+for i in $(seq 30); do curl -sf "$api/health" >/dev/null && break; sleep 2; done
+if cur=$(curl -sf "$api/settings") \
   && new=$(printf '%s' "$cur" | sed -E 's/^\{"settings"://; s/,"success":true\}$//; s/"status_filter_attributes":[0-9]+/"status_filter_attributes":1/; s/"repeat_notifications":(true|false)/"repeat_notifications":false/') \
-  && curl -sf -X POST -H 'Content-Type: application/json' -d "$new" localhost:8090/api/settings >/dev/null
+  && curl -sf -X POST -H 'Content-Type: application/json' -d "$new" "$api/settings" >/dev/null
 then echo "Scrutiny: critical attributes only, no repeated alerts."
 else echo "WARNING: could not apply Scrutiny settings; set them in the dashboard (Settings)."; fi
 
 sleep 3
 docker exec md-watch bash -c '. /app/lib/notify.sh; notify default "Drive monitor installed" "$(hostname): md-watch and Scrutiny are running. Expect a quiet \"alive\" ping daily at 09:00 UTC and a full check on Mondays." white_check_mark' \
-  && echo "Test notification sent." || echo "WARNING: test notification failed — check internet access / NTFY_TOPIC."
+  && echo "Test notification sent." || echo "WARNING: test notification failed — check internet access and the NTFY_* settings in .env."
 echo
-echo "Subscribe in the ntfy app to:  https://ntfy.sh/${NTFY_TOPIC}"
+echo "Subscribe in the ntfy app to:  ${NTFY_URL%/}/${NTFY_TOPIC}"
 ip=$(ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p')
-echo "Scrutiny dashboard:            http://${ip:-<server-ip>}:8090"
+echo "Scrutiny dashboard:            http://${ip:-<server-ip>}:$SCRUTINY_PORT"

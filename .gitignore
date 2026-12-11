@@ -7,3 +7,4 @@ drive-monitor/scrutiny/influxdb/
 drive-monitor/md-watch/state/
 # build artifacts
 *.tar.gz
+drive-monitor/docker-compose.local.yml

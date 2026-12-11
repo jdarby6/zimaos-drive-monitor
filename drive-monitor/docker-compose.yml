@@ -8,7 +8,7 @@ services:
     # if USB drive letters change after a reboot or a drive swap.
     privileged: true
     ports:
-      - "8090:8080"
+      - "${SCRUTINY_PORT:-8090}:8080"
     volumes:
       - /run/udev:/run/udev:ro
       - ./scrutiny/config:/opt/scrutiny/config
@@ -18,20 +18,22 @@ services:
       TZ: ${TZ:-UTC}
 
   md-watch:
+    # prebuilt multi-arch image from GitHub; install.sh builds it locally if the pull fails
+    image: ghcr.io/jdarby6/zimaos-drive-monitor/md-watch:latest
     build: ./md-watch
-    image: drive-monitor/md-watch:local
     container_name: md-watch
     # alerts start with this name; install.sh fills in the server's own hostname
     hostname: ${HOST_NAME:-zimaos}
     restart: unless-stopped
+    init: true   # reap the short-lived startup/notify processes
     # privileged: needs raw disk access (smartctl) and write access to
-    # /sys/block/md0/md/sync_action (scrub). /proc/mdstat is host-global.
+    # /sys/block/mdX/md/sync_action (scrub). /proc/mdstat is host-global.
     privileged: true
     env_file: .env
     environment:
-      MD: md0
-      DISKS: auto
-      TEMP_MAX: "55"
+      MD: ${MD:-auto}            # "auto" = every md array; or e.g. "md0 md1"
+      DISKS: ${DISKS:-auto}      # "auto" = every sd* disk; or e.g. "sda:auto sdb:sat"
+      TEMP_MAX: "${TEMP_MAX:-55}"
     volumes:
       - ./md-watch/state:/state
 
@@ -51,5 +53,5 @@ x-casaos:
   description:
     en_us: Scrutiny SMART history plus md-watch (RAID state, temperatures, bad sectors, self-tests, scrubs) with ntfy alerts.
   scheme: http
-  port_map: "8090"
+  port_map: "${SCRUTINY_PORT:-8090}"
   index: /
