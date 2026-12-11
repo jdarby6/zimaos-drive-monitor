@@ -15,7 +15,7 @@ Made for **ZimaOS** (it shows up as a dashboard tile), but it runs on any Linux 
 | **RAID alerts** | Every md array is checked every 5 minutes. You hear about degraded, rebuilding, resyncing or missing arrays straight away, and daily until it's fixed. |
 | **Drive health** | [Scrutiny](https://github.com/AnalogJ/scrutiny) collects SMART data every 6 hours and keeps a history dashboard. md-watch alerts when bad-sector counts go **up**, a drive runs hot, stops answering, or fails a self-test. |
 | **Maintenance** | A weekly short SMART self-test, a monthly long one, and a monthly RAID scrub (`check`, which reads but never rewrites data). |
-| **Proof it's alive** | A quiet daily "alive" ping and a Monday summary. If these stop, the monitor itself is broken. |
+| **Proof it's alive** | A quiet daily "alive" ping and a Monday summary, plus an optional [Healthchecks.io](https://healthchecks.io) dead-man switch that alerts you from outside if the server or monitor goes silent. |
 | **USB enclosures** | Drives behind USB bridges (DAS boxes such as ORICO or TerraMaster) are read with `smartctl -d sat` automatically. |
 
 ## Install
@@ -33,7 +33,7 @@ Put it on a disk that is **not** part of the arrays being monitored: the monitor
 
 The installer creates `.env` with a random private ntfy topic, starts both containers and sends a test push. It prints the topic to subscribe to in the ntfy app, and the dashboard URL (port 8090 by default).
 
-Settings (port, which arrays and disks, temperature limit, ntfy server and access token) are in `.env`; re-run `install.sh` after changing them, and after replacing, adding or removing a drive.
+Settings (port, which arrays and disks, temperature limit, ntfy server and access token, dead-man switch URL) are in `.env`; re-run `install.sh` after changing them, and after replacing, adding or removing a drive.
 
 **Full details:** the [drive-monitor guide](drive-monitor/README.md) covers the schedule, what each alert means and what to do about it, settings, and troubleshooting.
 
@@ -50,6 +50,10 @@ drive-monitor/md-watch/run-tests.sh
 ```
 
 GitHub Actions runs them on every push and publishes the multi-arch (amd64/arm64) `md-watch` image to `ghcr.io/jdarby6/zimaos-drive-monitor/md-watch`. [docs/](docs/) holds the original design and implementation plan.
+
+## Credits
+
+Built on [Scrutiny](https://github.com/AnalogJ/scrutiny), [smartmontools](https://www.smartmontools.org/), Linux md/mdadm, [ntfy](https://ntfy.sh) and (optionally) [Healthchecks.io](https://healthchecks.io).
 
 ## License
 

@@ -1,5 +1,6 @@
 # m   h  dom mon dow  command   (server local time; TZ from .env)
-*/5   *  *   *   *    . /app/env.sh; check_array.sh     >> /state/cron.log 2>&1
+# every 5 min: array check, then the optional dead-man ping (HEALTHCHECK_URL) with its exit code
+*/5   *  *   *   *    . /app/env.sh; check_array.sh     >> /state/cron.log 2>&1; hc_ping.sh $? >> /state/cron.log 2>&1
 */30  *  *   *   *    . /app/env.sh; check_temps.sh     >> /state/cron.log 2>&1
 15    *  *   *   *    . /app/env.sh; check_sectors.sh   >> /state/cron.log 2>&1
 0     12 *   *   *    . /app/env.sh; check_selftests.sh >> /state/cron.log 2>&1

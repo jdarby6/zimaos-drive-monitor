@@ -32,6 +32,7 @@ Edit `.env`, then re-run `sudo bash install.sh`.
 | `NTFY_TOPIC` | random | Topic to subscribe to. Treat it like a password. |
 | `NTFY_URL` | `https://ntfy.sh` | Your own ntfy server, if you run one. |
 | `NTFY_TOKEN` | empty | ntfy access token, for servers or topics that need a login. |
+| `HEALTHCHECK_URL` | empty | Optional dead-man switch: a [Healthchecks.io](https://healthchecks.io) ping URL. See below. |
 | `TZ` | from the host | Time zone for the schedule below. |
 | `SCRUTINY_PORT` | `8090` | Dashboard port. |
 | `MD` | `auto` | Arrays to watch: `auto` (every md array) or a list such as `md0 md1`. |
@@ -43,7 +44,7 @@ Edit `.env`, then re-run `sudo bash install.sh`.
 
 | When | What |
 |---|---|
-| every 5 min | array state check, every array (alerts on changes only) |
+| every 5 min | array state check, every array (alerts on changes only), then the dead-man ping if set |
 | every 30 min | temperature check (alerts above `TEMP_MAX`, at most every 6 h per drive) |
 | hourly (:15) | bad-sector counters (alerts only when a count goes **up**) |
 | every 6 h | Scrutiny SMART collection (critical attributes only, no repeated alerts) |
@@ -69,6 +70,7 @@ Edit `.env`, then re-run `sudo bash install.sh`.
 | **mdX scrub finished, mismatch_cnt=N** | default/high | `0` is perfect. Anything else means there are inconsistent blocks. Run another scrub, and if the count persists, look into it. |
 | **mdX scrub failed to start** | high | md-watch could not start the monthly scrub. Check `md-watch/state/cron.log`. |
 | **scrub skipped** | default | The array was busy or not healthy, so the scrub didn't run. The next one is a month later. |
+| **Healthchecks: "down" or "failed"** (from Healthchecks, if set up) | your choice | md-watch stopped checking in, or a check couldn't send its alert. Check the server is up, then `docker ps` and `docker logs md-watch`. |
 | **Drive monitor: alive** | low | Daily sign of life (array state, drives watched). **If a day passes without this or the Monday weekly check, the monitor itself is broken.** Check `docker ps`, `docker logs md-watch` and `md-watch/state/cron.log`. |
 | **Drive monitor: weekly OK** | default | Monday's full check: all good. "ATTENTION" in the title means something needs a look. |
 
@@ -77,6 +79,19 @@ Edit `.env`, then re-run `sudo bash install.sh`.
 ```bash
 sudo bash verify.sh   # live checks: sends a few test pushes and runs short self-tests (~4 min)
 ```
+
+## Dead-man switch (optional, recommended)
+
+Every alert comes from your server. If the server is off, Docker didn't start, the internet is down or md-watch has crashed, there are no alerts at all, and silence looks like "all is well". A dead-man switch alerts you **from outside** when md-watch stops checking in.
+
+1. Create a free account at [healthchecks.io](https://healthchecks.io) (or run your own Healthchecks server).
+2. Add a check. Set **Period** to 5 minutes and **Grace** to 30–60 minutes, so a reboot or a short outage doesn't alert.
+3. Under **Integrations**, add how you want to be told: ntfy (another topic, or the same one), email, or many others. Email is a good second channel in case ntfy itself is the problem.
+4. Copy the check's ping URL into `.env` as `HEALTHCHECK_URL=https://hc-ping.com/<uuid>` and re-run `install.sh`.
+
+After each array check, md-watch requests `HEALTHCHECK_URL/<exit code>`. `0` means the check ran and any alert it needed was sent. Anything else (for example, the alert couldn't be sent) marks the check failed immediately. With this set, you can mute the daily "alive" pushes in the ntfy app if you like.
+
+Keep the ping URL private: anyone who has it can send fake "all well" pings.
 
 ## Good to know
 

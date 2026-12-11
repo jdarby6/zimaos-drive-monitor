@@ -16,8 +16,10 @@ md-watch never writes to your disks or arrays beyond starting SMART self-tests a
 On public ntfy.sh, **anyone who knows your topic name can read your alerts and send fake ones.** Alerts contain your server's hostname, array names and states, disk names and temperatures; never passwords or file contents.
 
 - `install.sh` generates a random 32-character topic. Don't shorten it or reuse a guessable name.
-- `.env` (which holds the topic and any access token) and Scrutiny's generated `scrutiny.yaml` are created readable by root only. Both are git-ignored; don't commit them.
+- `.env` (which holds the topic, any access token and the optional `HEALTHCHECK_URL`) and Scrutiny's generated `scrutiny.yaml` are created readable by root only. Both are git-ignored; don't commit them.
 - For stronger protection, run your own ntfy server with access control, or use ntfy with reserved topics, and set `NTFY_URL` and `NTFY_TOKEN` in `.env`.
+
+If you set `HEALTHCHECK_URL`, treat it like the topic: anyone who has it can send fake "all well" pings and hide a real outage. md-watch never writes it to its logs.
 
 ## Network exposure
 
