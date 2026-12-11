@@ -59,7 +59,7 @@ then echo "Scrutiny: critical attributes only, no repeated alerts."
 else echo "WARNING: could not apply Scrutiny settings; set them in the dashboard (Settings)."; fi
 
 sleep 3
-docker exec md-watch bash -c '. /app/lib/notify.sh; notify default "Drive monitor installed" "$(hostname): md-watch and Scrutiny are running. You will get a weekly OK every Monday 09:00." white_check_mark' \
+docker exec md-watch bash -c '. /app/lib/notify.sh; notify default "Drive monitor installed" "$(hostname): md-watch and Scrutiny are running. Expect a quiet \"alive\" ping daily at 09:00 UTC and a full check on Mondays." white_check_mark' \
   && echo "Test notification sent." || echo "WARNING: test notification failed — check internet access / NTFY_TOPIC."
 echo
 echo "Subscribe in the ntfy app to:  https://ntfy.sh/${NTFY_TOPIC}"
