@@ -15,7 +15,13 @@ cd /DATA/drive-monitor
 sudo bash install.sh
 ```
 
-Install it on a disk that is **not** part of the arrays being monitored: the monitor has to keep running when the array is gone. On ZimaOS use `/DATA/drive-monitor`, on the internal SSD. **Don't use `/DATA/AppData`**, which can be a link onto the RAID array.
+Any folder works, as long as its disk is **not** part of the arrays being monitored: the monitor has to keep running when the array is gone. On ZimaOS, `/DATA/drive-monitor` is on the internal storage and is always safe. `/DATA/AppData` is fine on some setups, but it can be a link onto the RAID array. To check a folder, run:
+
+```bash
+df -h "$(readlink -f /DATA/AppData)"   # "Filesystem" /dev/md… means it's on a RAID array
+```
+
+The installer does this check too, and prints a warning if its folder is on an md array (directly, or through LVM or encryption on top of one).
 
 On ZimaOS/CasaOS the installer registers the stack as a dashboard tile (Drive Monitor, opening Scrutiny). Elsewhere it writes `docker-compose.local.yml` next to `install.sh` and starts the stack from that. It pulls the published `md-watch` image, or builds it locally if the pull fails (or with `BUILD_LOCAL=1`).
 

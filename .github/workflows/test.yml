@@ -26,3 +26,19 @@ jobs:
           RENDER_ONLY=1 bash install.sh
           grep -Eq '^ +MD: md0 md1' docker-compose.local.yml
           grep -Eq '^ +TEMP_MAX: "50"' docker-compose.local.yml
+      - name: installer warns when its folder is on an md array
+        run: |
+          cd drive-monitor
+          fake=$(mktemp -d)
+          # plain disk: no warning
+          RENDER_ONLY=1 bash install.sh > out.txt; ! grep -q 'WARNING.*RAID array' out.txt
+          # directly on /dev/md0
+          printf '#!/bin/sh\necho "Filesystem 1024-blocks Used Available Capacity Mounted on"\necho "/dev/md0 1 1 1 1%% /x"\n' > "$fake/df"
+          chmod +x "$fake/df"
+          PATH="$fake:$PATH" RENDER_ONLY=1 bash install.sh > out.txt; grep -q 'RAID array md0 (/dev/md0)' out.txt
+          # LVM on top of md127
+          printf '#!/bin/sh\necho "Filesystem 1024-blocks Used Available Capacity Mounted on"\necho "/dev/mapper/vg-data 1 1 1 1%% /x"\n' > "$fake/df"
+          printf '#!/bin/sh\necho "vg-data lvm"\necho "md127 raid5"\necho "sdb part"\n' > "$fake/lsblk"
+          chmod +x "$fake/lsblk"
+          PATH="$fake:$PATH" RENDER_ONLY=1 bash install.sh > out.txt; grep -q 'RAID array md127 (/dev/mapper/vg-data)' out.txt
+          rm -f out.txt

@@ -29,7 +29,9 @@ cd /DATA/drive-monitor
 sudo bash install.sh
 ```
 
-Put it on a disk that is **not** part of the arrays being monitored: the monitor has to keep working when the array is gone. (On ZimaOS, `/DATA/AppData` can live on the RAID array, so use `/DATA/drive-monitor`.)
+Any folder works, as long as its disk is **not** part of the arrays being monitored: the monitor has to keep working when the array is gone. On ZimaOS, `/DATA/drive-monitor` is always safe; `/DATA/AppData` can live on the RAID array. The installer warns if its folder is on an md array.
+
+No `git`? Download and unpack the code instead: `curl -L https://github.com/jdarby6/zimaos-drive-monitor/archive/refs/heads/main.tar.gz | tar xz`, then copy `zimaos-drive-monitor-main/drive-monitor` as above.
 
 The installer creates `.env` with a random private ntfy topic, starts both containers and sends a test push. It prints the topic to subscribe to in the ntfy app, and the dashboard URL (port 8090 by default).
 

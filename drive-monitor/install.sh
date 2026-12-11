@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Install or refresh the drive monitor:
 #   sudo bash install.sh
-# Run it from the folder you want the monitor to live in. Pick a disk that is NOT
-# part of the arrays being monitored (on ZimaOS: /DATA/drive-monitor, not
-# /DATA/AppData, which can live on the RAID array). Re-run after replacing,
-# adding or removing a drive or array.
+# Run it from the folder you want the monitor to live in. Any folder works if its
+# disk is NOT part of the arrays being monitored (on ZimaOS, /DATA/drive-monitor is
+# safe; /DATA/AppData can live on the RAID array). It warns if the folder is on an
+# md array. Re-run after replacing, adding or removing a drive or array.
 #
 # Settings live in .env (created on first run): NTFY_TOPIC, NTFY_URL, NTFY_TOKEN,
 # HEALTHCHECK_URL, DAILY_ALIVE, TZ, SCRUTINY_PORT, MD, DISKS, TEMP_MAX, HOST_NAME.
@@ -14,9 +14,31 @@ set -euo pipefail
 cd "$(dirname "$0")"
 DIR="$PWD"
 
+# Warn when this folder is stored on an md RAID array (directly, or through LVM,
+# LUKS etc. on top of one): the monitor would go down with the array it watches.
+# cd above already followed any link (ZimaOS's /DATA/AppData can point onto the array).
+on_array=""
+src=$(df -P "$DIR" 2>/dev/null | awk 'NR==2 {print $1}') || src=""
+case "$src" in /dev/*)
+  dev=$(readlink -f "$src" 2>/dev/null || echo "$src")
+  case "${dev##*/}" in md*) on_array="${dev##*/}" ;; esac
+  if [ -z "$on_array" ] && command -v lsblk >/dev/null 2>&1; then
+    # -s lists the device and everything under it; md arrays have TYPE raid0/1/4/5/6/10 or linear
+    on_array=$(lsblk -nrso NAME,TYPE "$src" 2>/dev/null | awk '$2 ~ /^(raid|linear)/ {print $1; exit}')
+  fi ;;
+esac
+array_warning() {
+  [ -n "$on_array" ] || return 0
+  echo "WARNING: $DIR is stored on the RAID array $on_array ($src)."
+  echo "         If that array fails, the monitor goes down with it and can't warn you."
+  echo "         Move this folder to a disk outside the arrays (e.g. /DATA/drive-monitor on ZimaOS)"
+  echo "         and run install.sh from there."
+}
+array_warning
+
 if [ ! -f .env ]; then
   topic="drive-alerts-$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')"
-  tz=$(readlink /etc/localtime 2>/dev/null | sed -n 's|.*/zoneinfo/||p'); tz="${tz:-UTC}"
+  tz=$(readlink /etc/localtime 2>/dev/null | sed -n 's|.*/zoneinfo/||p' || true); tz="${tz:-UTC}"
   cat > .env <<ENV
 # ntfy: the topic name is the password for your alerts; keep it private.
 NTFY_TOPIC=$topic
@@ -125,3 +147,4 @@ echo
 echo "Subscribe in the ntfy app to:  ${NTFY_URL%/}/${NTFY_TOPIC}"
 ip=$(ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p')
 echo "Scrutiny dashboard:            http://${ip:-<server-ip>}:$SCRUTINY_PORT"
+[ -z "$on_array" ] || { echo; array_warning; }
